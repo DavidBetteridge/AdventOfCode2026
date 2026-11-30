@@ -1,8 +1,8 @@
 namespace AdventOfCode2026;
 
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = true)]
-public class TestCaseAttribute(string filename, double expectedResult) : Attribute
+public class TestCaseAttribute<T>(string filename, T expectedResult) : Attribute
 {
     public string Filename { get; set; } = filename;
-    public double ExpectedResult { get; set; } = expectedResult;
+    public T ExpectedResult { get; set; } = expectedResult;
 }
