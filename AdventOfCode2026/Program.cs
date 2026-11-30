@@ -29,18 +29,18 @@ async Task RunPart2<T>(BaseSolution<T> solution, string? singleTest = null) wher
 async Task RunMethod<T>(MethodInfo methodInfo, string day, BaseSolution<T> baseSolution, string partName, string? singleTest)
     where T : INumber<T>
 {
-    var attributes = methodInfo.GetCustomAttributes<TestCaseAttribute<T>>();
+    var testCases = methodInfo.GetCustomAttributes<TestCaseAttribute<T>>();
     var dayFolder = Path.Combine(baseFolder, day);
     
-    foreach (TestCaseAttribute<T> attribute in attributes)
+    foreach (var testCase in testCases)
     {
-        if (singleTest is not null && !singleTest.Equals(attribute.Filename, StringComparison.InvariantCultureIgnoreCase) )
+        if (singleTest is not null && !singleTest.Equals(testCase.Filename, StringComparison.InvariantCultureIgnoreCase) )
             continue;
         
         Console.WriteLine();
-        Console.Write($"Running {day} {partName} {attribute.Filename}");
+        Console.Write($"Running {day} {partName} {testCase.Filename}");
         
-        var filename = Path.Combine(dayFolder, attribute.Filename + ".txt");
+        var filename = Path.Combine(dayFolder, testCase.Filename + ".txt");
         if (!File.Exists(filename))
             throw new Exception($"The file {filename} for {partName} does not exist");
        
@@ -49,11 +49,11 @@ async Task RunMethod<T>(MethodInfo methodInfo, string day, BaseSolution<T> baseS
         stopwatch.Stop();
         
         if (actualTask is null)
-            throw new Exception($"{partName} returned null not {attribute.ExpectedResult}");
+            throw new Exception($"{partName} returned null not {testCase.ExpectedResult}");
         
         var actual = await actualTask;
-        if (!actual.Equals(attribute.ExpectedResult))
-            throw new Exception($"{partName} ({attribute.Filename}) returned {actual} not {attribute.ExpectedResult}. Difference of { T.Abs(actual-attribute.ExpectedResult)}");
+        if (!actual.Equals(testCase.ExpectedResult))
+            throw new Exception($"{partName} ({testCase.Filename}) returned {actual} not {testCase.ExpectedResult}. Difference of { T.Abs(actual-testCase.ExpectedResult)}");
         
         Console.WriteLine($". -->  Result was {actual}    ------ Correct in {stopwatch.Elapsed.TotalMilliseconds:F4}ms :-) ");
     }
