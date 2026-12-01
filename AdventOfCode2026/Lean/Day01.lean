@@ -3,43 +3,42 @@ import AoC
 
 open AoC
 
-def removeDuplicates : List (Nat × Nat) → List (Nat × Nat)
-  | [] => []
-  | x::y::xs => if x == y then (removeDuplicates (y::xs)) else x :: (removeDuplicates (y::xs))
-  | x::[] => [x]
-
 def take : Nat → List α → List α
   | 0, _ => []
   | _, [] => []
   | n + 1, x :: xs => x :: take n xs
 
+def addCounts (list: List (Nat × Nat)) : List (Nat × Nat) :=
+  match list with
+  | [] => []
+  | (elm,cnt)::y::xs => if elm == y.fst then (addCounts ((elm,(cnt+1))::xs)) else (elm,cnt) :: (addCounts (y::xs))
+  | x::[] => [x]
+  termination_by list.length
 
 def solvePart1 (filename:String) : IO Nat := do
-  let contents ← AoC.readLines "Day01" filename
-  let values := contents
-                |> Array.toList
-                |> List.map (fun line => line.toNat!)
-  values
-        |> List.map (fun value => (value, (values.count value)))
-        |> fun list => list.mergeSort (fun value other => value.snd > other.snd)
-        |> removeDuplicates
+  (← AoC.readLines "Day01" filename)
+        |> Array.toList
+        |> List.map (·.toNat!)
+        |> fun list => list.mergeSort (· > ·)
+        |> List.map (·, 1)
+        |> addCounts
+        |> fun list => list.mergeSort (·.snd > ·.snd)
         |> take 3
-        |> List.map (fun pair => pair.fst)
+        |> List.map (·.fst)
         |> List.prod
         |> pure
 
 
 def solvePart2 (filename:String) : IO Nat := do
-  let contents ← AoC.readLines "Day01" filename
-  let values := contents
-                |> Array.toList
-                |> List.map (fun line => line.toNat!)
-  values
-        |> List.map (fun value => (value, (values.count value)))
-        |> fun list => list.mergeSort (fun value other => value.snd < other.snd)
-        |> removeDuplicates
+  (← AoC.readLines "Day01" filename)
+        |> Array.toList
+        |> List.map (·.toNat!)
+        |> fun list => list.mergeSort (· > ·)
+        |> List.map (·, 1)
+        |> addCounts
+        |> fun list => list.mergeSort (·.snd < ·.snd)
         |> take 3
-        |> List.map (fun pair => pair.fst)
+        |> List.map (·.fst)
         |> List.prod
         |> pure
 
