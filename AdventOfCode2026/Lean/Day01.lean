@@ -8,10 +8,14 @@ def take : Nat → List α → List α
   | _, [] => []
   | n + 1, x :: xs => x :: take n xs
 
-def addCounts (list: List (Nat × Nat)) : List (Nat × Nat) :=
+def countElements (list: List Nat) : List (Nat × Nat) :=
+  list.mergeSort (· > ·)
+    |> List.map (·, 1)
+    |> worker
+where worker (list: List (Nat × Nat)) : List (Nat × Nat) :=
   match list with
   | [] => []
-  | (elm,cnt)::y::xs => if elm == y.fst then (addCounts ((elm,(cnt+1))::xs)) else (elm,cnt) :: (addCounts (y::xs))
+  | (elm,cnt)::y::xs => if elm == y.fst then (worker ((elm,(cnt+1))::xs)) else (elm,cnt) :: (worker (y::xs))
   | x::[] => [x]
   termination_by list.length
 
@@ -19,9 +23,7 @@ def solvePart1 (filename:String) : IO Nat := do
   (← AoC.readLines "Day01" filename)
         |> Array.toList
         |> List.map (·.toNat!)
-        |> fun list => list.mergeSort (· > ·)
-        |> List.map (·, 1)
-        |> addCounts
+        |> countElements
         |> fun list => list.mergeSort (·.snd > ·.snd)
         |> take 3
         |> List.map (·.fst)
@@ -33,9 +35,7 @@ def solvePart2 (filename:String) : IO Nat := do
   (← AoC.readLines "Day01" filename)
         |> Array.toList
         |> List.map (·.toNat!)
-        |> fun list => list.mergeSort (· > ·)
-        |> List.map (·, 1)
-        |> addCounts
+        |> countElements
         |> fun list => list.mergeSort (·.snd < ·.snd)
         |> take 3
         |> List.map (·.fst)
