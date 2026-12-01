@@ -6,27 +6,27 @@ using AdventOfCode2026.Day01;
 
 const string baseFolder = "/Users/davidbetteridge/Personal/AdventOfCode2026/AdventOfCode2026";
 
-await RunPart1(new Solution01());
-await RunPart2(new Solution01());
+await RunPart1(new Solution01(), timingRun: true);
+await RunPart2(new Solution01(), timingRun: true);
 
 return;
 
 
-async Task RunPart1<T>(BaseSolution<T> solution, string? singleTest = null) where T : INumber<T>
+async Task RunPart1<T>(BaseSolution<T> solution, string? singleTest = null, bool timingRun = false) where T : INumber<T>
 {
     var day = solution.GetType().Name.Replace("Solution", "Day");
     var method = solution.GetType().GetMethods().Single(mi => mi.Name == "SolvePart1Async");
-    await RunMethod(method, day, solution, "Part1", singleTest);
+    await RunMethod(method, day, solution, "Part1", singleTest, timingRun);
 }
 
-async Task RunPart2<T>(BaseSolution<T> solution, string? singleTest = null) where T : INumber<T>
+async Task RunPart2<T>(BaseSolution<T> solution, string? singleTest = null, bool timingRun = false) where T : INumber<T>
 {
     var day = solution.GetType().Name.Replace("Solution", "Day");
     var method = solution.GetType().GetMethods().Single(mi => mi.Name == "SolvePart2Async");
-    await RunMethod(method, day, solution, "Part2", singleTest);
+    await RunMethod(method, day, solution, "Part2", singleTest, timingRun);
 }
 
-async Task RunMethod<T>(MethodInfo methodInfo, string day, BaseSolution<T> baseSolution, string partName, string? singleTest)
+async Task RunMethod<T>(MethodInfo methodInfo, string day, BaseSolution<T> baseSolution, string partName, string? singleTest, bool timingRun)
     where T : INumber<T>
 {
     var testCases = methodInfo.GetCustomAttributes<TestCaseAttribute<T>>();
@@ -43,11 +43,21 @@ async Task RunMethod<T>(MethodInfo methodInfo, string day, BaseSolution<T> baseS
         var filename = Path.Combine(dayFolder, testCase.Filename + ".txt");
         if (!File.Exists(filename))
             throw new Exception($"The file {filename} for {partName} does not exist");
-       
+
+        if (timingRun)
+        {
+            // Warm up
+            for (var i = 0; i < 3; i++)
+            {
+                methodInfo.Invoke(baseSolution, [filename]); 
+            }    
+        }
+        
         var stopwatch = Stopwatch.StartNew();
         var actualTask = methodInfo.Invoke(baseSolution, [filename]) as Task<T>;
         stopwatch.Stop();
-        
+
+
         if (actualTask is null)
             throw new Exception($"{partName} returned null not {testCase.ExpectedResult}");
         
