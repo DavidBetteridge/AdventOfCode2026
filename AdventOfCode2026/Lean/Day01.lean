@@ -16,26 +16,32 @@ def take : Nat → List α → List α
 
 def solvePart1 (filename:String) : IO Nat := do
   let contents ← AoC.readLines "Day01" filename
-  let typed := contents.toList.map fun line => line.toNat!
-  let counts := typed.map fun value => (value, (typed.count value))
-  let ordered := counts.mergeSort fun value other => value.snd > other.snd
-  let distinct := removeDuplicates ordered
-  let first := take 3 distinct
-  let firstValues := first.map fun pair => pair.fst
-  let result := firstValues.prod
-  pure result
+  let values := contents
+                |> Array.toList
+                |> List.map (fun line => line.toNat!)
+  values
+        |> List.map (fun value => (value, (values.count value)))
+        |> fun list => list.mergeSort (fun value other => value.snd > other.snd)
+        |> removeDuplicates
+        |> take 3
+        |> List.map (fun pair => pair.fst)
+        |> List.prod
+        |> pure
 
 
 def solvePart2 (filename:String) : IO Nat := do
   let contents ← AoC.readLines "Day01" filename
-  let typed := contents.toList.map fun line => line.toNat!
-  let counts := typed.map fun value => (value, (typed.count value))
-  let ordered := counts.mergeSort fun value other => value.snd < other.snd
-  let distinct := removeDuplicates ordered
-  let first := take 3 distinct
-  let firstValues := first.map fun pair => pair.fst
-  let result := firstValues.prod
-  pure result
+  let values := contents
+                |> Array.toList
+                |> List.map (fun line => line.toNat!)
+  values
+        |> List.map (fun value => (value, (values.count value)))
+        |> fun list => list.mergeSort (fun value other => value.snd < other.snd)
+        |> removeDuplicates
+        |> take 3
+        |> List.map (fun pair => pair.fst)
+        |> List.prod
+        |> pure
 
 
 def main : IO Unit := do
