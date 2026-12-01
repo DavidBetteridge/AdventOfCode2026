@@ -3,12 +3,10 @@ import AoC
 
 open AoC
 
-
-def solvePart1 (filename:String) (expected:Nat) : IO Unit := do
+def solvePart1 (filename:String) : IO Nat := do
   let contents ← AoC.readLines "Day01" filename
-  let actual := contents.size
-  if actual != expected then
-    throw <| IO.Error.userError s!"For {filename} Expected {expected}, got {actual}"  
+  pure contents.size
+
  
 def solvePart2 (filename:String) : IO Unit := do
   let contents ← AoC.readTextFile "Day01" filename
@@ -16,8 +14,8 @@ def solvePart2 (filename:String) : IO Unit := do
 
 
 def main : IO Unit := do
-  solvePart1 "Part1_Sample.txt" 2
-  solvePart1 "Part1.txt" 40
+  AoC.solve solvePart1 "Day01-Part1" "Part1_Sample.txt" 2
+  AoC.solve solvePart1 "Day01-Part1" "Part1.txt" 40
 
   
   

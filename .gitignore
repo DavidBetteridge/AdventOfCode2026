@@ -3,9 +3,9 @@
 ##
 ## Get latest from https://github.com/github/gitignore/blob/main/VisualStudio.gitignore
 
-Part1.txt
-Part2.txt
+Puzzle.txt
 .idea
+.lake/
 
 # User-specific files
 *.rsuser
