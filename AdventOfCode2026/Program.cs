@@ -11,7 +11,7 @@ const string baseFolder = "/Users/davidbetteridge/Personal/AdventOfCode2026/Adve
 // await RunPart2(new Solution01(), timingRun: true);
 
 await RunPart1(new Solution02(), timingRun: true);
-// await RunPart2(new Solution01(), timingRun: true);
+await RunPart2(new Solution02(), timingRun: true);
 
 return;
 
