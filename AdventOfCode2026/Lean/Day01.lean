@@ -1,7 +1,8 @@
 -- lake build && lake env lean --run Day01.lean
 import AoC
-
 open AoC
+
+def Day := "Day01"
 
 def take : Nat → List α → List α
   | 0, _ => []
@@ -15,12 +16,13 @@ def countElements (list: List Nat) : List (Nat × Nat) :=
 where worker (list: List (Nat × Nat)) : List (Nat × Nat) :=
   match list with
   | [] => []
-  | (elm,cnt)::y::xs => if elm == y.fst then (worker ((elm,(cnt+1))::xs)) else (elm,cnt) :: (worker (y::xs))
   | x::[] => [x]
-  termination_by list.length
+  | (firstElm,firstCount)::(secondElm,secondCount)::xs =>
+          if firstElm == secondElm then (worker ((firstElm,(firstCount+secondCount))::xs))
+          else (firstElm,firstCount) :: (worker ((secondElm,secondCount)::xs))
 
 def solvePart1 (filename:String) : IO Nat := do
-  (← AoC.readLines "Day01" filename)
+  (← AoC.readLines Day filename)
         |> Array.toList
         |> List.map (·.toNat!)
         |> countElements
@@ -32,7 +34,7 @@ def solvePart1 (filename:String) : IO Nat := do
 
 
 def solvePart2 (filename:String) : IO Nat := do
-  (← AoC.readLines "Day01" filename)
+  (← AoC.readLines Day filename)
         |> Array.toList
         |> List.map (·.toNat!)
         |> countElements
