@@ -4,6 +4,7 @@ using System.Reflection;
 using AdventOfCode2026;
 using AdventOfCode2026.Day01;
 using AdventOfCode2026.Day02;
+using AdventOfCode2026.Day03;
 
 const string baseFolder = "/Users/davidbetteridge/Personal/AdventOfCode2026/AdventOfCode2026";
 
@@ -11,7 +12,10 @@ const string baseFolder = "/Users/davidbetteridge/Personal/AdventOfCode2026/Adve
 // await RunPart2(new Solution01(), timingRun: true);
 
 // await RunPart1(new Solution02(), timingRun: true);
-await RunPart2(new Solution02(), "Puzzle", timingRun: true);
+// await RunPart2(new Solution02(), "Puzzle", timingRun: true);
+
+await RunPart1(new Solution03(), timingRun: false);
+// await RunPart2(new Solution02(), "Puzzle", timingRun: true);
 
 return;
 
