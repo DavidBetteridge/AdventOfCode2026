@@ -10,8 +10,8 @@ const string baseFolder = "/Users/davidbetteridge/Personal/AdventOfCode2026/Adve
 // await RunPart1(new Solution01(), timingRun: true);
 // await RunPart2(new Solution01(), timingRun: true);
 
-await RunPart1(new Solution02(), timingRun: true);
-await RunPart2(new Solution02(), timingRun: true);
+// await RunPart1(new Solution02(), timingRun: true);
+await RunPart2(new Solution02(), "Puzzle", timingRun: true);
 
 return;
 
@@ -51,7 +51,7 @@ async Task RunMethod<T>(MethodInfo methodInfo, string day, BaseSolution<T> baseS
         if (timingRun)
         {
             // Warm up
-            for (var i = 0; i < 3; i++)
+            for (var i = 0; i < 10; i++)
             {
                 methodInfo.Invoke(baseSolution, [filename]); 
             }    

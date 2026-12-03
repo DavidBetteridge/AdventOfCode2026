@@ -7,21 +7,5 @@
         <Nullable>enable</Nullable>
     </PropertyGroup>
 
-    <ItemGroup>
-      <Content Include="Lean\.DS_Store" />
-      <Content Include="Lean\.lake\build\ir\Patches.c.hash" />
-      <Content Include="Lean\.lake\build\ir\Patches.setup.json" />
-      <Content Include="Lean\.lake\build\lib\lean\Patches.ilean" />
-      <Content Include="Lean\.lake\build\lib\lean\Patches.ilean.hash" />
-      <Content Include="Lean\.lake\build\lib\lean\Patches.olean" />
-      <Content Include="Lean\.lake\build\lib\lean\Patches.olean.hash" />
-      <Content Include="Lean\.lake\build\lib\lean\Patches.trace" />
-      <Content Include="Lean\.lake\config\0\lakefile.olean" />
-      <Content Include="Lean\.lake\config\0\lakefile.olean.trace" />
-    </ItemGroup>
-
-    <ItemGroup>
-      <ClCompile Include="Lean\.lake\build\ir\Patches.c" />
-    </ItemGroup>
 
 </Project>
