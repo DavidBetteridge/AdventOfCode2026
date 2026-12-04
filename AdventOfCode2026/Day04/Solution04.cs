@@ -62,11 +62,67 @@ public class Solution04 : BaseSolution<int>
 
         return true;
     }
+    
+    private static bool IsSubStringLengthPossible(int length, string fullString)
+    {
+        for (var i = 0; i < fullString.Length; i++)
+        {
+            if ((fullString[i % length] != fullString[i]) && fullString[i] != '?' && fullString[i % length] != '?')
+                return false;
+        }
 
-    [TestCase<int>("Sample2", 9999), TestCase<int>("Puzzle", 9999)]
+        return true;
+    }
+    
+
+    [TestCase<int>("Sample2", 16), TestCase<int>("Puzzle", 1855)]
     public override async Task<int> SolvePart2Async(string filename)
     {
-        await Task.Delay(1);
-        return 1;
+        var barCode = string.Join("", (await File.ReadAllLinesAsync(filename)));
+        Console.WriteLine();
+        var colours = barCode.Where(c => c != '?').Distinct().ToList();
+        for (var length = 1; length < barCode.Length; length++)
+        {
+            if (IsSubStringLengthPossible(length, barCode))
+            {
+                Console.Write($"Trying {length}");
+                var match = IsPossibleShortestCombinationWithKnownLength("", barCode.AsSpan(), colours, length);
+                if (match)
+                    return length;
+                Console.WriteLine("Discounted");
+            }
+        }
+
+        return 0;
+    }
+    
+    
+    private static bool IsSubString2(int length, string fullString)
+    {
+        for (var i = (length-1); i < fullString.Length; i++)
+        {
+            if (fullString[i % length] != fullString[i] && fullString[i] != '?' )
+                return false;
+        }
+
+        return true;
+    }
+    
+    private bool IsPossibleShortestCombinationWithKnownLength(string built, ReadOnlySpan<char> remaining, List<char> colours, int length)
+    {
+        if (built.Length == length)
+            return IsSubString2(length, built+remaining.ToString());
+        
+        if (remaining[0] != '?')
+            return IsPossibleShortestCombinationWithKnownLength(built + remaining[0], remaining[1..], colours, length);
+        
+        
+        foreach (var colour in colours)
+        {
+            var score = IsPossibleShortestCombinationWithKnownLength(built + colour, remaining[1..], colours, length);
+            if (score) return true;
+        }
+
+        return false;
     }
 }
