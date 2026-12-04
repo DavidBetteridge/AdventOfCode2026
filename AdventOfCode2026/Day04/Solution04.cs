@@ -13,8 +13,7 @@ public class Solution04 : BaseSolution<int>
     public override async Task<int> SolvePart2Async(string filename)
     {
         var barCode = string.Join("", (await File.ReadAllLinesAsync(filename)));
-        return Enumerable.Range(1, (barCode.Length - 1))
-            .FirstOrDefault(length => IsSubStringLengthPossible(length, barCode), barCode.Length);
+        return ShortestSubStringLength(barCode);
     }
     
     private static int ShortestSubStringLength(string barCode) =>
