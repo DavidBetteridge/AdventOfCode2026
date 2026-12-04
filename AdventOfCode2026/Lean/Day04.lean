@@ -10,6 +10,10 @@ def hasSingleColour (colours : List Char) : Bool :=
   | _::[] => true
   | x::y::rest => if x == y then (hasSingleColour (y::rest)) else false
 
+example : hasSingleColour "?rv".toList = false := by rfl
+example : hasSingleColour "aa".toList = true := by rfl
+
+
 def isOffsetValid (offset: Nat) (length: Nat) (barCode: List Char) : Bool :=
   List.range (barCode.length)
       |> List.filter (fun ind => ind % length == offset)
@@ -17,40 +21,36 @@ def isOffsetValid (offset: Nat) (length: Nat) (barCode: List Char) : Bool :=
       |> List.filter (· != '?')
       |> hasSingleColour
 
+example : isOffsetValid 1 3 "rgbrgbrgbr".toList = true := by decide
+
+
 def isSubStringLengthPossible (length: Nat) (barCode:String) : Bool :=
-  let barCodeList := barCode.toList
-  let offsets := List.range length
-  List.all offsets (fun offset => isOffsetValid offset length barCodeList)
+  List.all (List.range length) (fun offset => isOffsetValid offset length barCode.toList)
+
+example : isSubStringLengthPossible 3 "rgbrgbrgbr" = true := by decide
+
 
 def shortestSubStringLength (barCode:String) : Nat :=
   let solution := List.range (barCode.length - 1)
-               |> List.find? fun length => isSubStringLengthPossible (length + 1) barCode
-  match solution with
-  | some x => x + 1
-  | none => barCode.length
+               |> List.map (· + 1)
+               |> List.find? fun length => isSubStringLengthPossible length barCode
+  solution.getD barCode.length
 
-
-theorem example0a : isOffsetValid 1 3 "rgbrgbrgbr".toList = true := by decide
-theorem example0c : isSubStringLengthPossible 3 "rgbrgbrgbr" = true := by decide
-theorem example1 : shortestSubStringLength "rgbrgbrgbr" = 3 := by decide
-theorem example2 : shortestSubStringLength "?rv" = 2 := by decide
+example : shortestSubStringLength "rgbrgbrgbr" = 3 := by decide
+example : shortestSubStringLength "?rv" = 2 := by decide
 
 
 def solvePart1 (filename:String) : IO Nat := do
-  let barcodes := (← AoC.readLines Day filename).toList
-  barcodes |> List.map shortestSubStringLength
-           |> List.sum
-           |> pure
-
-def join (barcodes: List String) : String :=
-  match barcodes with
-  | [] => ""
-  | x::[] => x
-  | x::xs => x.append (join xs)
+  (← AoC.readLines Day filename).toList
+   |> List.map shortestSubStringLength
+   |> List.sum
+   |> pure
 
 def solvePart2 (filename:String) : IO Nat := do
-  let barcodes := (← AoC.readLines Day filename).toList
-  barcodes |> join |> shortestSubStringLength |> pure
+  (← AoC.readLines Day filename).toList
+    |> List.foldl (· ++ ·) ""
+    |> shortestSubStringLength
+    |> pure
 
 def main : IO Unit := do
   AoC.solve solvePart1 "Day04-Part1" "Sample.txt" 16
