@@ -46,7 +46,7 @@ def solvePart2 (filename:String) : IO Nat := do
 
 
 def main : IO Unit := do
-  AoC.solve solvePart1 "Day01-Part1" "Sample.txt" 186276
-  AoC.solve solvePart1 "Day01-Part1" "Puzzle.txt" 26547168
-  AoC.solve solvePart2 "Day01-Part2" "Sample.txt" 193050
-  AoC.solve solvePart2 "Day01-Part2" "Puzzle.txt" 44242704
+  AoC.solve solvePart1 Day "Part1" "Sample.txt" 186276
+  AoC.solve solvePart1 Day "Part1" "Puzzle.txt" 26547168
+  AoC.solve solvePart2 Day "Part2" "Sample.txt" 193050
+  AoC.solve solvePart2 Day "Part2" "Puzzle.txt" 44242704
