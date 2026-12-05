@@ -1,17 +1,16 @@
 namespace AdventOfCode2026.Day05;
 
-public class Solution05 : BaseSolution<int>
+public class Solution05 : BaseSolution<double>
 {
-    [TestCase<int>("Sample", 4268), TestCase<int>("Puzzle", 21013)]
-    public override async Task<int> SolvePart1Async(string filename)
+    [TestCase<double>("Sample", 4268), TestCase<double>("Puzzle", 21013)]
+    public override async Task<double> SolvePart1Async(string filename)
     {
         var text = await File.ReadAllTextAsync(filename);
         var buttons = text.Split(" ").Select(b => b[1..^1]).ToList();
 
-        var outcomes = new HashSet<int>();
+        var outcomes = new HashSet<double>();
         var screen = 0;
         outcomes.Add(screen);
-        Console.WriteLine("");
         foreach (var button in buttons)
         {
             var screen1 = PressButton(screen, button);
@@ -24,7 +23,6 @@ public class Solution05 : BaseSolution<int>
                 
                 foreach (var button3 in buttons)
                 {
-                    // Console.WriteLine($"{button} {button2} {button3}");
                     var screen3 = PressButton(screen2, button3);
                     outcomes.Add(screen3);
                 }
@@ -85,10 +83,32 @@ public class Solution05 : BaseSolution<int>
         return 99999;
     }
 
-    [TestCase<int>("Sample2", 9999), TestCase<int>("Puzzle", 9999)]
-    public override async Task<int> SolvePart2Async(string filename)
+    [TestCase<double>("Sample", 35332647), TestCase<double>("Puzzle", 39895704)]
+    public override async Task<double> SolvePart2Async(string filename)
     {
-        await Task.Delay(1);
-        return 1;
+        var text = await File.ReadAllTextAsync(filename);
+        var buttons = text.Split(" ").Select(b => b[1..^1]).ToList();
+
+        var outcomes = new HashSet<int>();
+        
+        var q = new Queue<int>();
+        q.Enqueue(0);
+        outcomes.Add(0);
+
+        while (q.Count > 0)
+        {
+            var screen = q.Dequeue();
+            foreach (var button in buttons)
+            {
+                var screen1 = PressButton(screen, button);
+                if (screen1 < 10000)
+                {
+                    if (outcomes.Add(screen1))
+                        q.Enqueue(screen1);
+                }
+            }
+        }
+        
+        return outcomes.Sum();
     }
 }
