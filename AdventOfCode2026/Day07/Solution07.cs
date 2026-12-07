@@ -13,7 +13,7 @@ public class Solution07 : BaseSolution<int>
     // F is at 9960,13817
     // D is between E and B
 
-    private sealed record Location : IAdditionOperators<Location, Location, Location>
+    private sealed record Location : IAdditionOperators<Location, Location, Location>, ISubtractionOperators<Location,Location,Location>
     {
         public required int X { get; set; }
         public required int Y { get; set; }
@@ -24,6 +24,15 @@ public class Solution07 : BaseSolution<int>
             {
                 X = left.X + right.X,
                 Y = left.Y + right.Y
+            };
+        }
+
+        public static Location operator -(Location left, Location right)
+        {
+            return new Location
+            {
+                X = left.X - right.X,
+                Y = left.Y - right.Y
             };
         }
     }
@@ -94,28 +103,9 @@ public class Solution07 : BaseSolution<int>
         return rule.Location!;
     }
     
+    
     [TestCase<int>("Puzzle", 9999)]
     public override async Task<int> SolvePart1Async(string filename)
-    {
-        var lines = await File.ReadAllLinesAsync(filename);
-        var rulesList = lines.Select(line => new Rule(line)).ToList();
-
-        var rules = new Dictionary<string, Rule>();
-        foreach (var rule in rulesList)
-            rules[rule.Name] = rule;
-
-        var solution = SolveFor(rules, "SHOVEL");
-        
-        Console.WriteLine($"{solution.X},{solution.Y}");
-        
-        //17517,15487
-        return 1;
-    }
-
-
-
-    [TestCase<int>("Puzzle", 9999)]
-    public override async Task<int> SolvePart2Async(string filename)
     {
         var lines = await File.ReadAllLinesAsync(filename);
         var rulesList = lines.Select(line => new Rule(line)).ToList();
@@ -131,4 +121,128 @@ public class Solution07 : BaseSolution<int>
         //17517,15487
         return 1;
     }
+    
+    [TestCase<int>("Puzzle", 9999)]
+    public override async Task<int> SolvePart2Async(string filename)
+    {
+        var lines = await File.ReadAllLinesAsync(filename);
+
+        var unsolvedRules = new List<IUnsolvedRule>();
+        var facts = new Dictionary<string, Location>();
+
+        foreach (var rule in lines)
+        {
+            var parts = rule.Split(' ');
+            var name = parts[0];
+            if (rule.Contains(" at "))
+            {
+                var loc = parts[^1].Split(',').Select(int.Parse).ToList();
+                var location = new Location
+                {
+                    X = loc[0],
+                    Y = loc[1]
+                };
+                facts.Add(name, location);
+            }
+            else if (rule.Contains(" from "))
+            {
+                // B is +17,-161 from A
+                var lhs = parts[0];
+                var off = parts[2].Split(',').Select(int.Parse).ToList();
+                var offset = new Location
+                {
+                    X = off[0],
+                    Y = off[1]
+                };
+                var rhs = parts[^1];
+                unsolvedRules.Add(new FromRule(lhs, rhs, offset));
+            }
+            else if (rule.Contains(" between "))
+            {
+                //D is between E and B
+                var target = parts[0];
+                var lhs = parts[3];
+                var rhs = parts[5];
+                unsolvedRules.Add(new BetweenRule(target, lhs, rhs));
+            }
+        }
+
+        var targetToFind = "X";
+        while (unsolvedRules.Count > 0 && !facts.ContainsKey(targetToFind))
+        {
+            var rules = unsolvedRules.ToList();
+            foreach (var rule in rules)
+            {
+                if (rule.Solve(facts))
+                {
+                    unsolvedRules.Remove(rule);
+                }
+            }
+        }
+        
+        
+        var solution = facts[targetToFind];
+        return 1;
+    }
+
+    private interface IUnsolvedRule
+    {
+        bool Solve(Dictionary<string, Location> facts);
+    }
+    
+    private class FromRule(string lhs, string rhs, Location offset) : IUnsolvedRule
+    {
+        public bool Solve(Dictionary<string, Location> facts)
+        {
+            var lhsSolved = facts.ContainsKey(lhs);
+            var rhsSolved = facts.ContainsKey(rhs);
+
+            if (!lhsSolved && !rhsSolved) return false;
+            if (lhsSolved && rhsSolved) return true;
+
+            if (!lhsSolved)
+                facts[lhs] = facts[rhs] + offset;
+            
+            if (!rhsSolved)
+                facts[rhs] = facts[lhs] - offset;
+  
+            return true;
+        }
+    }
+
+    private class BetweenRule(string middle, string lhs, string rhs) : IUnsolvedRule
+    {
+        public bool Solve(Dictionary<string, Location> facts)
+        {
+            //D is between E and B.   E..D..B
+            var middleSolved = facts.ContainsKey(middle);
+            var lhsSolved = facts.ContainsKey(lhs);
+            var rhsSolved = facts.ContainsKey(rhs);
+
+            var unsolved = 0;
+            if (!middleSolved) unsolved++;
+            if (!lhsSolved) unsolved++;
+            if (!rhsSolved) unsolved++;
+            if (unsolved > 1) return false;
+            if (unsolved == 0) return true;
+            
+            // Exactly 1 unsolved.
+            if (!middleSolved)
+                facts[middle] = new Location
+                {
+                    X = (facts[lhs].X + facts[rhs].X) / 2,
+                    Y = (facts[lhs].Y + facts[rhs].Y) / 2,
+                };
+
+            if (!rhsSolved)
+                facts[rhs] = (facts[middle] - facts[lhs]) + facts[middle];
+            
+            if (!lhsSolved)
+                facts[lhs] = facts[middle] - (facts[rhs] - facts[middle]);
+            
+            return true;
+        }
+    }
+    
+
 }
