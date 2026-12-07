@@ -8,6 +8,7 @@ using AdventOfCode2026.Day03;
 using AdventOfCode2026.Day04;
 using AdventOfCode2026.Day05;
 using AdventOfCode2026.Day06;
+using AdventOfCode2026.Day07;
 
 const string baseFolder = "/Users/davidbetteridge/Personal/AdventOfCode2026/AdventOfCode2026";
 
@@ -28,8 +29,8 @@ const string baseFolder = "/Users/davidbetteridge/Personal/AdventOfCode2026/Adve
 // await RunPart2(new Solution05(), timingRun: false);
 
 //await RunPart1(new Solution06());
-await RunPart2(new Solution06(), timingRun: false);
-
+// await RunPart2(new Solution06(), timingRun: false);
+await RunPart2(new Solution07());
 
 return;
 
