@@ -1,5 +1,5 @@
 using System.Numerics;
-
+using Microsoft.Z3;
 namespace AdventOfCode2026.Day07;
 
 public class Solution07 : BaseSolution<int>
@@ -127,13 +127,28 @@ public class Solution07 : BaseSolution<int>
     {
         var lines = await File.ReadAllLinesAsync(filename);
 
-        var unsolvedRules = new List<IUnsolvedRule>();
-        var facts = new Dictionary<string, Location>();
+        using var ctxX = new Context();
+        using var ctxY = new Context();
+        using var solverX = ctxX.MkSolver();
+        using var solverY = ctxY.MkSolver();
+        var trackedConstraints = new Dictionary<string, BoolExpr>();
+        var trackedRules = new Dictionary<string, string>();
+        
+        var variablesX = new Dictionary<string, RealExpr>();
+        var variablesY = new Dictionary<string, RealExpr>();
+        var middles = new HashSet<string>();
+        var consCount = 0;
 
         foreach (var rule in lines)
         {
             var parts = rule.Split(' ');
             var name = parts[0];
+            
+            if (!variablesX.ContainsKey(name))
+                variablesX[name] = ctxX.MkRealConst(name);
+            if (!variablesY.ContainsKey(name))
+                variablesY[name] = ctxY.MkRealConst(name);
+            
             if (rule.Contains(" at "))
             {
                 var loc = parts[^1].Split(',').Select(int.Parse).ToList();
@@ -142,12 +157,22 @@ public class Solution07 : BaseSolution<int>
                     X = loc[0],
                     Y = loc[1]
                 };
-                facts.Add(name, location);
+                //solverX.Add(ctxX.MkEq(variablesX[name],ctxX.MkInt(location.X)));
+
+                var constraint = ctxX.MkEq(variablesX[name], ctxX.MkInt(location.X));
+                var trackingName = $"constraint_{++consCount}";
+                var tracker = ctxX.MkBoolConst(trackingName);
+                trackedConstraints[trackingName] = constraint;
+                trackedRules[trackingName] = rule;
+                solverX.AssertAndTrack(constraint, tracker);
+                
+                
+                solverY.Add(ctxY.MkEq(variablesY[name],ctxY.MkInt(location.Y)));
+                
             }
             else if (rule.Contains(" from "))
             {
                 // B is +17,-161 from A
-                var lhs = parts[0];
                 var off = parts[2].Split(',').Select(int.Parse).ToList();
                 var offset = new Location
                 {
@@ -155,69 +180,240 @@ public class Solution07 : BaseSolution<int>
                     Y = off[1]
                 };
                 var rhs = parts[^1];
-                unsolvedRules.Add(new FromRule(lhs, rhs, offset));
+                
+                if (!variablesX.ContainsKey(rhs))
+                {
+                    variablesX[rhs] = ctxX.MkRealConst(rhs);
+                    variablesY[rhs] = ctxY.MkRealConst(rhs);
+                }
+
+                var constraint = ctxX.MkEq(ctxX.MkAdd(ctxX.MkInt(offset.X), variablesX[rhs]), variablesX[name]);
+                var trackingName = $"constraint_{++consCount}";
+                var tracker = ctxX.MkBoolConst(trackingName);
+                trackedConstraints[trackingName] = constraint;
+                trackedRules[trackingName] = rule;
+                solverX.AssertAndTrack(constraint, tracker);
+                
+                solverY.Add(ctxY.MkEq(ctxY.MkAdd(ctxY.MkInt(offset.Y), variablesY[rhs]), variablesY[name]));
+               
+                
             }
             else if (rule.Contains(" between "))
             {
                 //D is between E and B
-                var target = parts[0];
                 var lhs = parts[3];
                 var rhs = parts[5];
-                unsolvedRules.Add(new BetweenRule(target, lhs, rhs));
+
+                if (!variablesX.ContainsKey(lhs))
+                {
+                    variablesX[lhs] = ctxX.MkRealConst(lhs);
+                    variablesY[lhs] = ctxY.MkRealConst(lhs);
+                }
+
+                if (!variablesX.ContainsKey(rhs))
+                {
+                    variablesX[rhs] = ctxX.MkRealConst(rhs);
+                    variablesY[rhs] = ctxY.MkRealConst(rhs);
+                }
+ 
+    
+                // solverX.Add(
+                //     ctxX.MkEq(
+                //         ctxX.MkMul(ctxX.MkInt(2), variablesX[name]),
+                //         ctxX.MkAdd(variablesX[lhs], variablesX[rhs])
+                //     )
+                // );
+                
+                // solverY.Add(
+                //     ctxY.MkEq(
+                //         ctxY.MkMul(ctxY.MkInt(2), variablesY[name]),
+                //         ctxY.MkAdd(variablesY[lhs], variablesY[rhs])
+                //     )
+                // );
+
+               // solverX.Add(ctxX.MkEq(ctxX.MkMod(variablesX[name], ctxX.MkInt(2)), ctxX.MkInt(0)));
+               // solverY.Add(ctxY.MkEq(ctxY.MkMod(variablesY[name], ctxY.MkInt(2)), ctxY.MkInt(0)));
+                
+                // solverX.Add(ctxX.MkEq( ctxX.MkDiv(ctxX.MkAdd(variablesX[lhs], variablesX[rhs]),ctxX.MkInt(2)), variablesX[name]));
+                // solverY.Add(ctxY.MkEq( ctxY.MkDiv(ctxY.MkAdd(variablesY[lhs], variablesY[rhs]),ctxY.MkInt(2)), variablesY[name]));
+                
+                var constraint = ctxX.MkEq(
+                    ctxX.MkMul(ctxX.MkInt(2), variablesX[name]),
+                    ctxX.MkAdd(variablesX[lhs], variablesX[rhs])
+                );
+                var trackingName = $"constraint_{++consCount}";
+                var tracker = ctxX.MkBoolConst(trackingName);
+                trackedConstraints[trackingName] = constraint;
+                trackedRules[trackingName] = rule;
+                solverX.AssertAndTrack(constraint, tracker);
+                
+                solverY.Add(
+                    ctxY.MkEq(
+                        ctxY.MkMul(ctxY.MkInt(2), variablesY[name]),
+                        ctxY.MkAdd(variablesY[lhs], variablesY[rhs])
+                    )
+                );
+                
+            //    middles.Add(name);
+
+            }
+            else
+                throw new Exception(rule);
+        }
+
+        
+        
+        var targetToFind = "X";
+
+        var xStatus = solverX.Check();
+        if (Status.SATISFIABLE == xStatus)
+        {
+            Console.WriteLine($"x = {solverX.Model.Evaluate(variablesX[targetToFind])}");
+        }
+        else
+        {
+            Console.WriteLine("No solution found. " + xStatus);
+            
+            var initialCore = solverX.UnsatCore
+                .Select(x => x.ToString())
+                .ToList();
+
+            var minimalCore = MinimizeUnsatCore(
+                ctxX,
+                initialCore,
+                trackedConstraints
+            );
+
+            Console.WriteLine("Minimal conflicting rules:");
+
+            foreach (var name in minimalCore)
+            {
+                Console.WriteLine(
+                    $"{name}: {trackedRules[name]}"
+                );
+            }
+            
+        }
+        
+        if (solverY.Check() == Status.SATISFIABLE)
+        {
+            Console.WriteLine($"y = {solverY.Model.Evaluate(variablesY[targetToFind])}");
+        }
+        else
+        {
+            Console.WriteLine("No solution found.");
+        }
+        
+        //
+        // Console.WriteLine("\nY constraints:");
+        // foreach (var assertion in solverY.Assertions)
+        //     Console.WriteLine(assertion);
+        // Not 15699,13146
+        return 1;
+    }
+    
+
+    private List<string> MinimizeUnsatCore(
+        Context ctx,
+        IEnumerable<string> initialCore,
+        Dictionary<string, BoolExpr> trackedConstraints)
+    {
+        var core = initialCore.ToList();
+
+        for (int i = 0; i < core.Count;)
+        {
+            var candidate = core
+                .Where((_, index) => index != i)
+                .ToList();
+
+            using var testSolver = ctx.MkSolver();
+
+            foreach (var name in candidate)
+                testSolver.Assert(trackedConstraints[name]);
+
+            var status = testSolver.Check();
+
+            if (status == Status.UNSATISFIABLE)
+            {
+                core.RemoveAt(i);
+            }
+            else
+            {
+                i++;
             }
         }
 
-        var targetToFind = "X";
-        while (unsolvedRules.Count > 0 && !facts.ContainsKey(targetToFind))
-        {
-            var rules = unsolvedRules.ToList();
-            foreach (var rule in rules)
-            {
-                if (rule.Solve(facts))
-                {
-                    unsolvedRules.Remove(rule);
-                }
-            }
-        }
-        
-        
-        var solution = facts[targetToFind];
-        return 1;
+        return core;
     }
+
 
     private interface IUnsolvedRule
     {
+        public string Name { get; set; }
+        public List<string> Terms();
         bool Solve(Dictionary<string, Location> facts);
+        void Rewrite(string replace, string replacement);
     }
     
-    private class FromRule(string lhs, string rhs, Location offset) : IUnsolvedRule
+    private class FromRule(string name, string rhs, Location offset) : IUnsolvedRule
     {
+        public string Name { get; set; } = name;
+        public string Rhs { get; private set;} = rhs;
+
+        public List<string> Terms()
+        {
+            return [Name, Rhs];
+        }
+
         public bool Solve(Dictionary<string, Location> facts)
         {
-            var lhsSolved = facts.ContainsKey(lhs);
-            var rhsSolved = facts.ContainsKey(rhs);
+            var lhsSolved = facts.ContainsKey(Name);
+            var rhsSolved = facts.ContainsKey(Rhs);
 
             if (!lhsSolved && !rhsSolved) return false;
             if (lhsSolved && rhsSolved) return true;
 
             if (!lhsSolved)
-                facts[lhs] = facts[rhs] + offset;
+                facts[Name] = facts[Rhs] + offset;
             
             if (!rhsSolved)
-                facts[rhs] = facts[lhs] - offset;
+                facts[Rhs] = facts[Name] - offset;
   
             return true;
         }
+
+        public void Rewrite(string replace, string replacement)
+        {
+            if (Name == replace) Name = replacement;
+            if (Rhs == replace) Rhs = replacement;
+        }
+
+        public override string ToString() => $"{Name} is {offset.X},{offset.Y} from {Rhs}";
+        public string Key => $"{offset.X},{offset.Y} from {Rhs}";
+        public string InverseKey => $"{Name} is {offset.X},{offset.Y}";
+
     }
 
-    private class BetweenRule(string middle, string lhs, string rhs) : IUnsolvedRule
+    private class BetweenRule(string name, string lhs, string rhs) : IUnsolvedRule
     {
+        public string Name { get; set; } = name;
+        public string Lhs { get; private set; } = lhs;
+        public string Rhs { get; private set; } = rhs;
+        public override string ToString() => $"{Name} is between {Lhs} and {Rhs}";
+        
+        public string Key => $"Between {Lhs} and {Rhs}";
+        public List<string> Terms()
+        {
+            return [Name, Lhs, Rhs];
+        }
+        
+        
         public bool Solve(Dictionary<string, Location> facts)
         {
             //D is between E and B.   E..D..B
-            var middleSolved = facts.ContainsKey(middle);
-            var lhsSolved = facts.ContainsKey(lhs);
-            var rhsSolved = facts.ContainsKey(rhs);
+            var middleSolved = facts.ContainsKey(Name);
+            var lhsSolved = facts.ContainsKey(Lhs);
+            var rhsSolved = facts.ContainsKey(Rhs);
 
             var unsolved = 0;
             if (!middleSolved) unsolved++;
@@ -228,19 +424,26 @@ public class Solution07 : BaseSolution<int>
             
             // Exactly 1 unsolved.
             if (!middleSolved)
-                facts[middle] = new Location
+                facts[Name] = new Location
                 {
-                    X = (facts[lhs].X + facts[rhs].X) / 2,
-                    Y = (facts[lhs].Y + facts[rhs].Y) / 2,
+                    X = (facts[Lhs].X + facts[Rhs].X) / 2,
+                    Y = (facts[Lhs].Y + facts[Rhs].Y) / 2,
                 };
 
             if (!rhsSolved)
-                facts[rhs] = (facts[middle] - facts[lhs]) + facts[middle];
+                facts[Rhs] = (facts[Name] - facts[Lhs]) + facts[Name];
             
             if (!lhsSolved)
-                facts[lhs] = facts[middle] - (facts[rhs] - facts[middle]);
+                facts[Lhs] = facts[Name] - (facts[Rhs] - facts[Name]);
             
             return true;
+        }
+        
+        public void Rewrite(string replace, string replacement)
+        {
+            if (Lhs == replace) Lhs = replacement;
+            if (Rhs == replace) Rhs = replacement;
+            if (Name == replace) Name = replacement;
         }
     }
     

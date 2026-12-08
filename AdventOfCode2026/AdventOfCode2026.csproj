@@ -5,7 +5,12 @@
         <TargetFramework>net11.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
+        <PlatformTarget>AnyCPU</PlatformTarget>
     </PropertyGroup>
+
+    <ItemGroup>
+      <PackageReference Include="Z3.Multiplatform" Version="4.12.2" />
+    </ItemGroup>
 
 
 </Project>
