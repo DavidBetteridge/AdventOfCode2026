@@ -2,7 +2,6 @@ namespace AdventOfCode2026.Day08;
 
 public class Solution08 : BaseSolution<int>
 {
-    //gvhjrvqpmrhjqpmg
     [TestCase<int>("Sample", 1), TestCase<int>("Puzzle", 1)]
     public override async Task<int> SolvePart1Async(string filename)
     {
@@ -26,14 +25,46 @@ public class Solution08 : BaseSolution<int>
         Console.WriteLine();
         Console.WriteLine(solution);
 
+        //gvhjrvqpmrhjqpmg
         return 1;
 
     }
 
-    [TestCase<int>("Sample2", 9999), TestCase<int>("Puzzle", 9999)]
+    private char Read(long position, string seed)
+    {
+        if (position - 1 < seed.Length)
+            return seed[(int)(position - 1)];
+        
+        var growsBy = position - seed.Length;
+        var tri = (Math.Sqrt((8 * growsBy) + 1) - 1) / 2;
+        var stepsNeeded = (long)Math.Ceiling(tri);
+        
+        var stepStart = ((stepsNeeded * (stepsNeeded + 1)) / 2) + seed.Length;
+        var offset = stepStart - position;
+        var source = stepsNeeded + offset;
+
+        return Read(source, seed);
+    }
+
+    [TestCase<int>("puzzle", 9999)]
     public override async Task<int> SolvePart2Async(string filename)
     {
-        await Task.Delay(1);
+        var lines = await File.ReadAllLinesAsync(filename);
+        var seed = lines[0].Split(' ')[1];
+        var passwordStart = long.Parse(lines[1].Split(": ")[1])+ 100000000000000;
+        var passwordLength = int.Parse(lines[2].Split(": ")[1]);
+
+        Console.WriteLine();
+        for (var i = 0; i < passwordLength; i++)
+        {
+            var c = Read(passwordStart + i, seed);
+            Console.Write($"{c}");
+        }
+
+        Console.WriteLine();
+
+        //qvrmgjqpmgvhjqpr
         return 1;
+
     }
 }
