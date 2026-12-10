@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace AdventOfCode2026.Day09;
 
 public class Solution09 : BaseSolution<long>
@@ -160,88 +162,72 @@ public class Solution09 : BaseSolution<long>
         ApplyEasySolves(width, height, grid);
         Display(grid);
 
-        var gaps = 0;
-        for (var col = 0; col < width; col++)
+        var targetPathLength = 0;
+        for (var row = 0; row < height; row++)
         {
-            for (var row = 0; row < height; row++)
-            {
-                if (grid[row][col] == '.')
-                    gaps++;
-            }
+            for (var col = 0; col < width; col++)
+                if (grid[row][col] != '#') targetPathLength++;
         }
-
-        var total = TryToSolve(width, height, grid, gaps);
+        
+        var path = new List<(int, int)>();
+        path.Add((0,0));
+        path.Add((1,0));
+        
+        var total = TryToSolve(width, height, grid, path, Direction.Right, targetPathLength);
         
         
         return total;
     }
 
-    private long TryToSolve(int width, int height, List<char[]> grid, int gaps)
+    private long TryToSolve(int width, int height, List<char[]> grid, List<(int x, int y)> path, Direction previousDirection, int targetPathLength)
     {
-        if (gaps <= 1 && IsPossibleSolution(grid,0,0))
+        // var sb = new StringBuilder();
+        // sb.Append($"{path.Count}:: ");
+        // foreach (var p in path)
+        //     sb.Append($"{p.x},{p.y} =>");
+        // Console.WriteLine(sb.ToString());
+        
+        if (targetPathLength == path.Count)
         {
             Display(grid);
-            return ScoreGrid(height, width, grid);
+            Console.WriteLine("");
+            return ScoreGrid(width, height, grid);
         }
+        
+        
+        var (col, row) = path[^1];
 
-        for (var col = 0; col < width; col++)
+        
+        
+        if (grid[row][col] != '.')
         {
-            for (var row = 0; row < height; row++)
+            // Take the step
+            var directions = DirectionsForPiece(grid[row][col]);
+            var nextDirection = directions.First(d => d != InverseDirection(previousDirection));
+            var (newCol, newRow) = MoveInDirection(nextDirection, col, row);
+            if (path.Contains((newCol, newRow))) return -1; // Already been here
+            
+            path.Add((newCol, newRow));
+            var result = TryToSolve(width, height, grid, path, nextDirection, targetPathLength);
+            path.Remove((newCol, newRow));
+            return result;
+        }
+        else
+        {
+            // Try all possible pieces
+            var possibleMoves = DeterminePossibleMoves(width, height, grid, row, col, includePossibleMoves: true);
+            foreach (var possibleMove in possibleMoves)
             {
-                if (grid[row][col] == '.')
-                {
-                    var possibleMoves = DeterminePossibleMoves(width, height, grid, row, col, includePossibleMoves: true);
-                    foreach (var possibleMove in possibleMoves)
-                    {
-                        grid[row][col] = possibleMove;
-                        if (IsPossibleSolution(grid,row,col))
-                        {
-                            var score = TryToSolve(width, height, grid, gaps - 1);
-                            if (score != 0) return score;
-                        }
-                    }
-                    grid[row][col] = '.';
-                }
+                grid[row][col] = possibleMove;
+                var result = TryToSolve(width, height, grid, path, previousDirection, targetPathLength);
+                if (result > 0) return result; // Solution
+                
+                grid[row][col] = '.';
             }
+            return 0; //No solution from here
         }
-
-        return 0; //No solution from here
     }
 
-    private bool IsPossibleSolution(List<char[]> grid, int row, int col)
-    {
-        // Starting from row, col can you reach everywhere in the grid before returning to row,col
-        var width = grid[0].Length;
-        var height = grid.Count;
-
-        var seen = new HashSet<long>();
-        seen.Add(col + (row * 1000));
-        
-        var directions = DirectionsForPiece(grid[row][col]);
-        var currentDirection = directions.First();
-        var (nextCol, nextRow) = MoveInDirection(currentDirection, col, row);
-        
-        while (nextRow != row || nextCol != col)
-        {
-            if (grid[nextRow][nextCol] == '.') return true;  // Not yet complete so could be ok
-            
-            if (!seen.Add(nextCol + (nextRow * 1000))) return false; //Gone into a loop so cannot be valid
-            
-            directions = DirectionsForPiece(grid[nextRow][nextCol]);
-            currentDirection = directions.First(d => d != InverseDirection(currentDirection));
-            (nextCol, nextRow) = MoveInDirection(currentDirection, nextCol, nextRow);
-        }
-
-        if (seen.Count == width * height)
-        {
-            Display(grid);
-            Console.ReadKey(false);
-        }
-
-
-        return seen.Count == (width * height); // Loop size is correct
-
-    }
 
     private static List<Direction> DirectionsForPiece(char piece)
     {
