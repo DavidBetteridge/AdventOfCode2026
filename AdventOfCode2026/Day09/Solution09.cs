@@ -171,7 +171,6 @@ public class Solution09 : BaseSolution<long>
         
         var path = new List<(int, int)>();
         path.Add((0,0));
-        path.Add((1,0));
         
         var total = TryToSolve(width, height, grid, path, Direction.Right, targetPathLength);
         
@@ -196,36 +195,49 @@ public class Solution09 : BaseSolution<long>
         
         
         var (col, row) = path[^1];
-
-        
-        
-        if (grid[row][col] != '.')
+        var stepsFollowed = 0;
+        while (grid[row][col] != '.')
         {
             // Take the step
             var directions = DirectionsForPiece(grid[row][col]);
             var nextDirection = directions.First(d => d != InverseDirection(previousDirection));
-            var (newCol, newRow) = MoveInDirection(nextDirection, col, row);
-            if (path.Contains((newCol, newRow))) return -1; // Already been here
+            (col, row) = MoveInDirection(nextDirection, col, row);
+            previousDirection = nextDirection;
             
-            path.Add((newCol, newRow));
-            var result = TryToSolve(width, height, grid, path, nextDirection, targetPathLength);
-            path.Remove((newCol, newRow));
-            return result;
-        }
-        else
-        {
-            // Try all possible pieces
-            var possibleMoves = DeterminePossibleMoves(width, height, grid, row, col, includePossibleMoves: true);
-            foreach (var possibleMove in possibleMoves)
+            if (path.Contains((col, row)))
             {
-                grid[row][col] = possibleMove;
-                var result = TryToSolve(width, height, grid, path, previousDirection, targetPathLength);
-                if (result > 0) return result; // Solution
-                
-                grid[row][col] = '.';
+                if (stepsFollowed > 0)
+                    path.RemoveRange(path.Count - stepsFollowed -1, stepsFollowed);
+                return -1; //hit a subloop
             }
-            return 0; //No solution from here
+            
+            path.Add((col, row));
+            stepsFollowed++;
+           
+            if (targetPathLength == path.Count+1)
+            {
+                Display(grid);
+                Console.WriteLine("");
+                return ScoreGrid(width, height, grid);
+            }
         }
+        
+        // Try all possible pieces
+        var possibleMoves = DeterminePossibleMoves(width, height, grid, row, col, includePossibleMoves: true);
+        foreach (var possibleMove in possibleMoves)
+        {
+            grid[row][col] = possibleMove;
+            var result = TryToSolve(width, height, grid, path, previousDirection, targetPathLength);
+            if (result > 0) return result; // Solution
+            
+            grid[row][col] = '.';
+        }
+        
+        if (stepsFollowed > 0)
+            path.RemoveRange(path.Count - stepsFollowed -1, stepsFollowed);
+        
+        return 0; //No solution from here
+        
     }
 
 
