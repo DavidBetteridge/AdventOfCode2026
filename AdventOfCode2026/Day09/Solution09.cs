@@ -20,8 +20,6 @@ public class Solution09 : BaseSolution<long>
         var progress = true;
         while (progress)
         {
-            // Display(grid);
-
             progress = false;
 
             for (var col = 0; col < width; col++)
@@ -45,55 +43,35 @@ public class Solution09 : BaseSolution<long>
         var possibleMoves = new List<char>();
         if (grid[row][col] == '.')
         {
-            var up = Query(grid, width, height, col, row, 0,-1);
-            var down = Query(grid, width, height, col, row, 0,1);;
-            var left = Query(grid, width, height, col, row, -1, 0);
-            var right = Query(grid, width, height, col, row, +1, 0);
+            var states = new Dictionary<Direction, CellState>
+            {
+                [Direction.Up] = Query(grid, width, height, col, row, Direction.Up),
+                [Direction.Down] = Query(grid, width, height, col, row, Direction.Down),
+                [Direction.Left] = Query(grid, width, height, col, row, Direction.Left),
+                [Direction.Right] = Query(grid, width, height, col, row, Direction.Right)
+            };
 
-            // Can only go down/right => F
-            if ((up == CellState.Blocked && left == CellState.Blocked) || (down == CellState.Must && right == CellState.Must))
-                possibleMoves.Add('F');
+            foreach (var piece in new[] { 'F','|','-','L','J','7' })
+            {
+                var musts = DirectionsForPiece(piece);
+                var blocks = BlocksForPiece(piece);
 
-            if (includePossibleMoves && up != CellState.Must && left != CellState.Must && down != CellState.Blocked && right != CellState.Blocked)
-                possibleMoves.Add('F');
-            
-            // Can only go left/down => 7
-            if ((up == CellState.Blocked && right == CellState.Blocked) || (down == CellState.Must && left == CellState.Must))
-                possibleMoves.Add('7');
+                // If all musts are true
+                if (musts.All(direction => states[direction] == CellState.Must) &&
+                    blocks.All(direction => states[direction] != CellState.Must))
+                    possibleMoves.Add(piece);
 
-            if (includePossibleMoves && up != CellState.Must && right != CellState.Must && down != CellState.Blocked && left != CellState.Blocked)
-                possibleMoves.Add('7');
-            
-            
-            // Can only go left/up => J
-            if ((down == CellState.Blocked && right == CellState.Blocked) || (up == CellState.Must && left == CellState.Must))
-                possibleMoves.Add('J');
-            
-            if (includePossibleMoves && down != CellState.Must && right != CellState.Must && up != CellState.Blocked && left != CellState.Blocked)
-                possibleMoves.Add('J');
-                        
-            // Can only go right/up => J
-            if ((down == CellState.Blocked && left == CellState.Blocked) || (up == CellState.Must && right == CellState.Must))
-                possibleMoves.Add('L');
+                // If all blocks are block
+                else if (musts.All(direction => states[direction] != CellState.Blocked) &&
+                         blocks.All(direction => states[direction] == CellState.Blocked))
+                    possibleMoves.Add(piece);
 
-            if (includePossibleMoves && down != CellState.Must && left != CellState.Must && up != CellState.Blocked && right != CellState.Blocked)
-                possibleMoves.Add('L');
-            
-            // Must go left/right => -
-            if ((down == CellState.Blocked && up == CellState.Blocked) || (left == CellState.Must && right == CellState.Must))
-                possibleMoves.Add('-');
-                        
-            if (includePossibleMoves && down != CellState.Must && up != CellState.Must && left != CellState.Blocked && right != CellState.Blocked)
-                possibleMoves.Add('-');
-            
-            
-            // Must go up/down => -
-            if ((left == CellState.Blocked && right == CellState.Blocked) || (up == CellState.Must && down == CellState.Must))
-                possibleMoves.Add('|');
-            
-            if (includePossibleMoves && left != CellState.Must && right != CellState.Must && up != CellState.Blocked && down != CellState.Blocked)
-                possibleMoves.Add('|');
-                        
+                // Musts are possible and others are blocked
+                else if (includePossibleMoves &&
+                         musts.All(direction => states[direction] != CellState.Blocked) &&
+                         blocks.All(direction => states[direction] != CellState.Must))
+                    possibleMoves.Add(piece);
+            }
         }
 
         return possibleMoves;
@@ -125,43 +103,16 @@ public class Solution09 : BaseSolution<long>
 
 
     // What is around currentCol, currentCol
-    CellState Query(List<char[]> grid, int width, int height, int currentCol, int currentRow, int xOff, int yOff)
+    private CellState Query(List<char[]> grid, int width, int height, int currentCol, int currentRow, Direction direction)
     {
-        var col = currentCol + xOff;
-        var row = currentRow + yOff;
-            
-        if (col < 0 || row < 0) return CellState.Blocked;
-        if (col >= width || row >= height) return CellState.Blocked;
+        var (col, row) = MoveInDirection(direction, currentCol, currentRow);
+        
+        if (col < 0 || row < 0 || col >= width || row >= height) return CellState.Blocked;
         if (grid[row][col] == '.') return CellState.Empty;
         if (grid[row][col] == '#') return CellState.Blocked;
 
-        if (xOff == -1)
-        {
-            //Looking to the left
-            if (grid[row][col] is '-' or 'F' or 'L') return CellState.Must;
-            if (grid[row][col] is '|' or '7' or 'J') return CellState.Blocked;
-        }
-            
-        if (xOff == 1)
-        {
-            //Looking to the right
-            if (grid[row][col] is '-' or '7' or 'J') return CellState.Must;
-            if (grid[row][col] is '|' or 'F' or 'L') return CellState.Blocked;
-        }
-            
-        if (yOff == -1)
-        {
-            //Looking up
-            if (grid[row][col] is '|' or 'F' or '7') return CellState.Must;
-            if (grid[row][col] is '-' or 'L' or 'J') return CellState.Blocked;
-        }
-            
-        if (yOff == 1)
-        {
-            //Looking down
-            if (grid[row][col] is '|' or 'L' or 'J') return CellState.Must;
-            if (grid[row][col] is '-' or 'F' or '7') return CellState.Blocked;
-        }
+        if (DirectionsForPiece(grid[row][col]).Contains(InverseDirection(direction))) return CellState.Must;
+        if (BlocksForPiece(grid[row][col]).Contains(InverseDirection(direction))) return CellState.Blocked;
             
         return CellState.Unknown;
     }
@@ -190,7 +141,14 @@ public class Solution09 : BaseSolution<long>
         Must = 2,
         Unknown = 999
     }
-   
+
+    private enum Direction
+    {
+        Up,
+        Down,
+        Left,
+        Right,
+    }
     
     [TestCase<long>("Sample", 662985), TestCase<long>("Puzzle", 9999)]
     public override async Task<long> SolvePart2Async(string filename)
@@ -220,7 +178,7 @@ public class Solution09 : BaseSolution<long>
 
     private long TryToSolve(int width, int height, List<char[]> grid, int gaps)
     {
-        if (gaps == 0)
+        if (gaps <= 1 && IsPossibleSolution(grid,0,0))
         {
             Display(grid);
             return ScoreGrid(height, width, grid);
@@ -236,7 +194,7 @@ public class Solution09 : BaseSolution<long>
                     foreach (var possibleMove in possibleMoves)
                     {
                         grid[row][col] = possibleMove;
-                        if (!SmallLoop(grid,row,col))
+                        if (IsPossibleSolution(grid,row,col))
                         {
                             var score = TryToSolve(width, height, grid, gaps - 1);
                             if (score != 0) return score;
@@ -250,80 +208,91 @@ public class Solution09 : BaseSolution<long>
         return 0; //No solution from here
     }
 
-    private bool SmallLoop(List<char[]> grid, int row, int col)
+    private bool IsPossibleSolution(List<char[]> grid, int row, int col)
     {
         // Starting from row, col can you reach everywhere in the grid before returning to row,col
         var width = grid[0].Length;
         var height = grid.Count;
 
-        var steps = 0;
-        var (nextRow, nextCol, prevRow, prevCol) = Step(grid, row, col, -1, -1);
+        var seen = new HashSet<long>();
+        seen.Add(col + (row * 1000));
+        
+        var directions = DirectionsForPiece(grid[row][col]);
+        var currentDirection = directions.First();
+        var (nextCol, nextRow) = MoveInDirection(currentDirection, col, row);
+        
         while (nextRow != row || nextCol != col)
         {
-            if (grid[nextRow][nextCol] == '.') return false;
-            steps++;
+            if (grid[nextRow][nextCol] == '.') return true;  // Not yet complete so could be ok
             
-            (nextRow, nextCol, prevRow, prevCol) = Step(grid, nextRow, nextCol, prevRow, prevCol);
+            if (!seen.Add(nextCol + (nextRow * 1000))) return false; //Gone into a loop so cannot be valid
+            
+            directions = DirectionsForPiece(grid[nextRow][nextCol]);
+            currentDirection = directions.First(d => d != InverseDirection(currentDirection));
+            (nextCol, nextRow) = MoveInDirection(currentDirection, nextCol, nextRow);
         }
 
-        Display(grid);
-        
-        return steps < (width * height);
+        if (seen.Count == width * height)
+        {
+            Display(grid);
+            Console.ReadKey(false);
+        }
+
+
+        return seen.Count == (width * height); // Loop size is correct
 
     }
 
-    private (int nextRow, int nextCol, int prevRow, int prevCol) Step(List<char[]> grid, int currentRow, int currentCol, int prevRow, int prevCol)
+    private static List<Direction> DirectionsForPiece(char piece)
     {
-        var move = grid[currentRow][currentCol];
-
-        if (move == '|')
+        return piece switch
         {
-            if (currentRow > prevRow)
-                return (currentRow + 1, currentCol, currentRow, currentCol);
-            else
-                return (currentRow - 1, currentCol, currentRow, currentCol);
-        }
-        
-        if (move == '-')
-        {
-            if (currentCol > prevCol)
-                return (currentRow, currentCol+ 1, currentRow, currentCol);
-            else
-                return (currentRow, currentCol- 1, currentRow, currentCol);
-        }
-        
-        if (move == 'F')
-        {
-            if (currentCol < prevCol)
-                return (currentRow+1, currentCol, currentRow, currentCol);
-            else
-                return (currentRow, currentCol+ 1, currentRow, currentCol);
-        }
-    
-        if (move == '7')
-        {
-            if (currentCol > prevCol)
-                return (currentRow+1, currentCol, currentRow, currentCol);
-            else
-                return (currentRow, currentCol- 1, currentRow, currentCol);
-        }
-        
-        if (move == 'L')
-        {
-            if (currentCol < prevCol)
-                return (currentRow-1, currentCol, currentRow, currentCol);
-            else
-                return (currentRow, currentCol+ 1, currentRow, currentCol);
-        }
-        
-        if (move == 'J')
-        {
-            if (currentCol > prevCol)
-                return (currentRow+1, currentCol, currentRow, currentCol);
-            else
-                return (currentRow, currentCol- 1, currentRow, currentCol);
-        }
-        
-        return (currentRow, currentCol, currentRow, currentCol);
+            '|' => [Direction.Up, Direction.Down],
+            '-' => [Direction.Left, Direction.Right],
+            'F' => [Direction.Down, Direction.Right],
+            '7' => [Direction.Down, Direction.Left],
+            'L' => [Direction.Up, Direction.Right],
+            'J' => [Direction.Up, Direction.Left],
+            _ => []
+        };
     }
+
+    private static List<Direction> BlocksForPiece(char piece)
+    {
+        return piece switch
+        {
+            '|' => [Direction.Left, Direction.Right],
+            '-' => [Direction.Down, Direction.Up],
+            'F' => [Direction.Up, Direction.Left],
+            '7' => [Direction.Up, Direction.Right],
+            'L' => [Direction.Down, Direction.Left],
+            'J' => [Direction.Down, Direction.Right],
+            _ => []
+        };
+    }
+    
+    private static (int column, int row) MoveInDirection(Direction direction, int column, int row)
+    {
+        return direction switch
+        {
+            Direction.Down => (column, row + 1),
+            Direction.Up => (column, row - 1),
+            Direction.Left => (column -1, row),
+            Direction.Right => (column + 1, row),
+            _ => (column, row)
+        };
+    }
+    
+    private static Direction InverseDirection(Direction direction)
+    {
+        return direction switch
+        {
+            Direction.Down => Direction.Up,
+            Direction.Up => Direction.Down,
+            Direction.Left => Direction.Right,
+            Direction.Right => Direction.Left,
+            _ => direction
+        };
+    }
+    
 }
