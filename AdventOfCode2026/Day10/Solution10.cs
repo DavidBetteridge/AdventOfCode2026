@@ -105,7 +105,7 @@ public class Solution10 : BaseSolution<long>
     }
 
 
-    [TestCase<long>("Sample2", 21), TestCase<long>("Sample3", 16), TestCase<long>("Sample4", 34), TestCase<long>("Puzzle", 9999)]
+    [TestCase<long>("Sample2", 21), TestCase<long>("Sample3", 16), TestCase<long>("Sample4", 34), TestCase<long>("Puzzle", 1369728000)]
     public override async Task<long> SolvePart2Async(string filename)
     {
         var lines = await File.ReadAllLinesAsync(filename);
@@ -140,19 +140,22 @@ public class Solution10 : BaseSolution<long>
         
         // Find all the robots @
         var startLocations = new List<long>();
+        var walls = new bool[height * width];
+        var shelters = new bool[height * width];
         foreach (var (rowNumber, line) in grid.Index())
         {
             foreach (var (colNumber, cell) in line.Index())
             {
                 if (cell == '@')
                     startLocations.Add((rowNumber * width) + colNumber);
+                walls[(rowNumber * width) + colNumber] = cell == '#';
+                shelters[(rowNumber * width) + colNumber] = cell == 'S';
             }
         }
 
         var seen = new HashSet<string>();
         var q = new Queue<State>();
-        q.Enqueue(new State { NumberOfSteps = 0, Robots = startLocations});
-        seen.Add(string.Join('-', startLocations));
+        q.Enqueue(new State { NumberOfSteps = 0, Robots = [.. startLocations] });
         
         while (q.Count > 0)
         {
@@ -160,40 +163,34 @@ public class Solution10 : BaseSolution<long>
 
             foreach (var (xOff, yOff) in new [] {(-1,0),(1,0),(0,-1),(0,1)})
             {
-                var newRobots = currentState.Robots.Select(robot =>
+                var newRobots = new long[currentState.Robots.Length];
+                var allHome = true;
+                var moved = false;
+                for (var i = 0; i < currentState.Robots.Length; i++)
                 {
-                    var x = (int) (robot % width);
-                    var y = (int) ((robot - x) / width);
-
-                    var newX = x + yOff;
-                    var newY = y + xOff;
-
-                    if (grid[newY][newX] != '#')
-                        return (newY * width) + newX;
-                    else
-                        return robot;
-                }).ToList();
-                
-                var stateKey = string.Join('$', newRobots);
-
-                if (seen.Add(stateKey))
-                {
-                    // Are all the robots home?
-                    if (newRobots.All(robot =>
-                        {
-                            var x = (int)(robot % width);
-                            var y = (robot - x) / width;
-
-                            return grid[y][x] == 'S';
-                        }))
+                    var newIndex = currentState.Robots[i] + xOff + (yOff * width);
+                    if (!walls[newIndex])
                     {
-                        Console.WriteLine("");
-                        Console.WriteLine(currentState.NumberOfSteps + 1);
-                        return currentState.NumberOfSteps + 1;
+                        newRobots[i] = newIndex;
+                        moved = true;
                     }
+                    else
+                        newRobots[i] = currentState.Robots[i];
 
-                    q.Enqueue(new State { NumberOfSteps = currentState.NumberOfSteps + 1, Robots = newRobots });
+                    if (!shelters[newRobots[i]]) allHome = false;
                 }
+                
+  
+                // Are all the robots home?
+                if (allHome)
+                {
+                    Console.WriteLine("");
+                    Console.WriteLine(currentState.NumberOfSteps + 1);
+                    return currentState.NumberOfSteps + 1;
+                }
+                
+                if (moved && seen.Add(string.Join('$', newRobots)))
+                    q.Enqueue(new State { NumberOfSteps = currentState.NumberOfSteps + 1, Robots = newRobots });
             }
         }
         
@@ -204,7 +201,7 @@ public class Solution10 : BaseSolution<long>
     private record struct State
     {
         public required long NumberOfSteps { get; set; }
-        public required List<long> Robots { get; set; }
+        public required long[] Robots { get; set; }
     }
     
 }
