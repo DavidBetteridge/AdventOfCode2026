@@ -19,27 +19,40 @@ const string baseFolder = "/Users/davidbetteridge/Personal/AdventOfCode2026/Adve
 
 // await RunPart1(new Solution01(), timingRun: true);
 // await RunPart2(new Solution01(), timingRun: true);
-
+//
 // await RunPart1(new Solution02(), timingRun: true);
-// await RunPart2(new Solution02(), "Puzzle", timingRun: true);
-
+// await RunPart2(new Solution02(), timingRun: true);
+//
 // await RunPart1(new Solution03(), timingRun: false);
 // await RunPart2(new Solution03(), timingRun: true);
-
+//
 // await RunPart1(new Solution04(), timingRun: false);
 // await RunPart2(new Solution04(), timingRun: false);
-
-
+//
 // await RunPart1(new Solution05(), timingRun: false);
 // await RunPart2(new Solution05(), timingRun: false);
-
-//await RunPart1(new Solution06());
+//
+// await RunPart1(new Solution06(), timingRun: false);
 // await RunPart2(new Solution06(), timingRun: false);
-//await RunPart1(new Solution08());
-// await RunPart1(new Solution10());
-await RunPart2(new Solution10());
-// await RunPart1(new Solution11());
-// await RunPart2(new Solution11());
+
+// await RunPart1(new Solution07(), timingRun: false);
+// await RunPart2(new Solution07(), timingRun: false);
+
+// await RunPart1(new Solution08(), timingRun: false);
+// await RunPart2(new Solution08(), timingRun: false);
+
+await RunPart1(new Solution09(), timingRun: false);
+await RunPart2(new Solution09(), timingRun: false);
+
+// await RunPart1(new Solution10(), timingRun: false);
+// await RunPart2(new Solution10(), timingRun: false);
+
+// await RunPart1(new Solution11(), timingRun: false);
+// await RunPart2(new Solution11(), timingRun: false);
+
+// await RunPart1(new Solution12(), timingRun: false);
+// await RunPart2(new Solution12(), timingRun: false);
+
 
 return;
 
